@@ -26,6 +26,7 @@
     transition: opacity 1.2s ease, transform 1.2s ease;
   }
   #portada.salir { opacity: 0; transform: scale(1.15); pointer-events: none; }
+  #portada { cursor: pointer; }
   #corazones { position: absolute; inset: 0; width: 100%; height: 100%; }
 
   .contenido { position: relative; z-index: 2; text-align: center; display: flex; flex-direction: column; align-items: center; }
@@ -420,7 +421,11 @@ $('btnPantalla').addEventListener('click', () => {
 });
 
 // ---------- Entrar ----------
-$('entrar').addEventListener('click', async () => {
+// cualquier toque en la portada (velas, pastel, fondo o botón) abre el universo
+let entrando = false;
+$('portada').addEventListener('click', async () => {
+  if (entrando) return;
+  entrando = true;
   audio?.play().catch(() => btnMusica.classList.add('pausada'));
   $('entrar').classList.add('oculto');
   soplarVelas();
