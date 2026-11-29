@@ -486,21 +486,27 @@ async function iniciarGalaxia() {
     uPR: { value: renderer.getPixelRatio() },
   };
 
+  // 0 = galaxia armada, 1 = dispersada por el choque del cometa
+  const uExplosion = { value: 0 };
+
   const vertexParticulas = `
-    uniform float uTime; uniform float uPR;
+    uniform float uTime; uniform float uPR; uniform float uExplosion;
     attribute float aSize; attribute float aRand; attribute vec3 aColor;
     varying vec3 vColor; varying float vTw;
     void main() {
       vColor = aColor;
-      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vec3 p = position;
+      p += normalize(position + vec3(0.001)) * uExplosion * (8.0 + aRand * 40.0);
+      p.y += uExplosion * (aRand - 0.5) * 30.0;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
       vTw = 0.6 + 0.4 * sin(uTime * 2.0 + aRand * 6.2831);
       gl_PointSize = aSize * (0.75 + 0.25 * vTw) * uPR * (220.0 / -mv.z);
       gl_Position = projectionMatrix * mv;
     }`;
 
-  function materialParticulas(textura) {
+  function materialParticulas(textura, explota) {
     return new THREE.ShaderMaterial({
-      uniforms: { ...uniformesComunes, uTex: { value: textura } },
+      uniforms: { ...uniformesComunes, uTex: { value: textura }, uExplosion: explota ? uExplosion : { value: 0 } },
       vertexShader: vertexParticulas,
       fragmentShader: textura ? `
         uniform sampler2D uTex; varying vec3 vColor; varying float vTw;
@@ -520,7 +526,7 @@ async function iniciarGalaxia() {
     });
   }
 
-  function crearPuntos(cantidad, generador, textura) {
+  function crearPuntos(cantidad, generador, textura, explota = false) {
     const pos = new Float32Array(cantidad * 3);
     const col = new Float32Array(cantidad * 3);
     const tam = new Float32Array(cantidad);
@@ -539,7 +545,7 @@ async function iniciarGalaxia() {
     geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
     geo.setAttribute('aSize', new THREE.BufferAttribute(tam, 1));
     geo.setAttribute('aRand', new THREE.BufferAttribute(rnd, 1));
-    return new THREE.Points(geo, materialParticulas(textura));
+    return new THREE.Points(geo, materialParticulas(textura, explota));
   }
 
   const gauss = () => {
@@ -616,42 +622,140 @@ async function iniciarGalaxia() {
 
   const texFugaz = (() => {
     const cv = document.createElement('canvas');
-    cv.width = 256; cv.height = 8;
+    cv.width = 512; cv.height = 32;
     const g = cv.getContext('2d');
-    const grad = g.createLinearGradient(0, 0, 256, 0);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    grad.addColorStop(0.85, 'rgba(255, 200, 230, 0.8)');
-    grad.addColorStop(1, 'rgba(255, 255, 255, 1)');
-    g.fillStyle = grad;
-    g.fillRect(0, 2, 256, 4);
+    // resplandor ancho y suave
+    const halo = g.createLinearGradient(0, 0, 512, 0);
+    halo.addColorStop(0, 'rgba(255, 120, 190, 0)');
+    halo.addColorStop(0.8, 'rgba(255, 140, 200, 0.35)');
+    halo.addColorStop(1, 'rgba(255, 200, 230, 0.6)');
+    g.fillStyle = halo;
+    g.filter = 'blur(4px)';
+    g.fillRect(0, 8, 512, 16);
+    g.filter = 'none';
+    // línea central brillante
+    const nucleo = g.createLinearGradient(0, 0, 512, 0);
+    nucleo.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    nucleo.addColorStop(0.7, 'rgba(255, 215, 235, 0.9)');
+    nucleo.addColorStop(1, 'rgba(255, 255, 255, 1)');
+    g.fillStyle = nucleo;
+    g.fillRect(0, 13, 512, 6);
     return new THREE.CanvasTexture(cv);
   })();
-  escena.add(camara);
-  const fugaz = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: texFugaz, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0,
-  }));
-  fugaz.scale.set(70, 1.6, 1);
-  camara.add(fugaz);
-  const estadoFugaz = { vida: 0, espera: 3, dir: new THREE.Vector2() };
+  const texCabeza = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    grad.addColorStop(0.25, 'rgba(255, 220, 240, 0.8)');
+    grad.addColorStop(1, 'rgba(255, 150, 200, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(cv);
+  })();
 
-  function actualizarFugaz(dt) {
-    if (estadoFugaz.vida <= 0) {
-      estadoFugaz.espera -= dt;
-      fugaz.material.opacity = 0;
-      if (estadoFugaz.espera > 0) return;
-      const izquierda = Math.random() < 0.5;
-      const a = (izquierda ? -1 : 1) * (0.35 + Math.random() * 0.4) + (izquierda ? 0 : Math.PI);
-      estadoFugaz.dir.set(Math.cos(a), Math.sin(a));
-      fugaz.material.rotation = a;
-      fugaz.position.set((izquierda ? -1 : 1) * (60 + Math.random() * 160), 80 + Math.random() * 110, -420);
-      estadoFugaz.vida = 1;
-      estadoFugaz.espera = 2.5 + Math.random() * 4;
-    }
-    estadoFugaz.vida -= dt * 0.9;
-    fugaz.position.x += estadoFugaz.dir.x * 340 * dt;
-    fugaz.position.y += estadoFugaz.dir.y * 340 * dt;
-    fugaz.material.opacity = Math.sin(Math.max(0, estadoFugaz.vida) * Math.PI);
+  // Varias estrellas fugaces a la vez, dibujadas en el espacio de la cámara
+  // para que siempre crucen la parte visible del cielo
+  escena.add(camara);
+  const PROF_FUGAZ = 420;
+  const fugaces = [];
+  for (let i = 0; i < 3; i++) {
+    const material = { transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0 };
+    const cola = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFugaz, ...material }));
+    const cabeza = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCabeza, ...material }));
+    cola.position.z = cabeza.position.z = -PROF_FUGAZ;
+    camara.add(cola, cabeza);
+    fugaces.push({ cola, cabeza, vida: 0, espera: 0.8 + i * 1.4, dir: new THREE.Vector2(), vel: 0, largo: 0 });
   }
+
+  function actualizarFugaces(dt) {
+    const mitadAlto = PROF_FUGAZ * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+    const mitadAncho = mitadAlto * camara.aspect;
+    for (const f of fugaces) {
+      if (f.vida <= 0) {
+        f.cola.material.opacity = f.cabeza.material.opacity = 0;
+        f.espera -= dt;
+        if (f.espera > 0) continue;
+        const haciaDerecha = Math.random() < 0.5;
+        const a = haciaDerecha ? -(0.25 + Math.random() * 0.5) : Math.PI + 0.25 + Math.random() * 0.5;
+        f.dir.set(Math.cos(a), Math.sin(a));
+        const base = Math.max(mitadAncho, 150);
+        f.largo = base * (0.7 + Math.random() * 0.4);
+        f.cola.material.rotation = a;
+        f.cola.scale.set(f.largo, 14 + Math.random() * 6, 1);
+        const s = 26 + Math.random() * 12;
+        f.cabeza.scale.set(s, s, 1);
+        f.cola.position.x = (haciaDerecha ? -1 : 1) * (0.1 + Math.random() * 0.6) * mitadAncho;
+        f.cola.position.y = (0.2 + Math.random() * 0.7) * mitadAlto;
+        f.vel = (1 + Math.random() * 0.5) * base;
+        f.vida = 1;
+        f.espera = 1.5 + Math.random() * 3;
+      }
+      f.vida -= dt * 0.8;
+      f.cola.position.x += f.dir.x * f.vel * dt;
+      f.cola.position.y += f.dir.y * f.vel * dt;
+      f.cabeza.position.x = f.cola.position.x + (f.dir.x * f.largo) / 2;
+      f.cabeza.position.y = f.cola.position.y + (f.dir.y * f.largo) / 2;
+      const o = Math.sin(Math.max(0, f.vida) * Math.PI);
+      f.cola.material.opacity = f.cabeza.material.opacity = o;
+
+      // estela: chispitas que se quedan atrás de la cabeza y se apagan solas
+      if (o > 0.15) {
+        f.cabeza.getWorldPosition(posEstela);
+        for (let k = 0; k < 3; k++) {
+          colorEstelaFugaz.set(COLORES_ESTELA[Math.floor(Math.random() * COLORES_ESTELA.length)]);
+          particulaFuego(posEstela, gauss() * 1.5, gauss() * 1.5, gauss() * 1.5, colorEstelaFugaz, 10 + Math.random() * 10, 0.9 + Math.random() * 0.6);
+        }
+      }
+    }
+  }
+  const posEstela = new THREE.Vector3();
+  const colorEstelaFugaz = new THREE.Color();
+  const COLORES_ESTELA = ['#ffffff', '#ffd6ea', '#ff9cc6', '#ffe08a', '#cfe3ff'];
+
+  // ---------- Estrellas destello (cruz de luz) ----------
+  const texDestello = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const g = cv.getContext('2d');
+    const rayo = (horizontal) => {
+      const grad = horizontal ? g.createLinearGradient(0, 64, 128, 64) : g.createLinearGradient(64, 0, 64, 128);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = grad;
+      if (horizontal) g.fillRect(0, 62, 128, 4); else g.fillRect(62, 0, 4, 128);
+    };
+    rayo(true);
+    rayo(false);
+    const nucleo = g.createRadialGradient(64, 64, 0, 64, 64, 22);
+    nucleo.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    nucleo.addColorStop(0.3, 'rgba(255, 255, 255, 0.5)');
+    nucleo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    g.fillStyle = nucleo;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(cv);
+  })();
+  const coloresDestello = ['#ffffff', '#ffd6ea', '#cfe3ff', '#ffe8a8', '#e6d6ff'];
+  escena.add(crearPuntos(esMovil ? 45 : 80, (i, p, c) => {
+    // la mayoría cerca del horizonte, que es la parte del cielo que se ve
+    p.setFromSphericalCoords(520 + Math.random() * 240, Math.PI * (0.3 + Math.random() * 0.27), Math.random() * Math.PI * 2);
+    c.set(coloresDestello[i % coloresDestello.length]);
+    return 130 + Math.random() * 150;
+  }, texDestello));
+
+  // ---------- Vía láctea: banda de polvo de estrellas cruzando el cielo ----------
+  const cVia1 = new THREE.Color('#fff0f8'), cVia2 = new THREE.Color('#b9a3ff'), cVia3 = new THREE.Color('#ff8cc0');
+  const viaLactea = crearPuntos(esMovil ? 6000 : 11000, (i, p, c) => {
+    const th = Math.random() * Math.PI * 2;
+    const grosor = 0.07 * (1 + 0.6 * Math.sin(th * 3));
+    p.set(Math.cos(th), gauss() * grosor, Math.sin(th)).normalize().multiplyScalar(650 + Math.random() * 200);
+    c.copy(cVia1).lerp(Math.random() < 0.5 ? cVia2 : cVia3, Math.random() * 0.8);
+    return 2.5 + Math.random() * 3.5;
+  });
+  viaLactea.rotation.set(0.9, 0, 0.45);
+  escena.add(viaLactea);
 
   // ---------- Galaxia espiral ----------
   const galaxia = new THREE.Group();
@@ -676,7 +780,7 @@ async function iniciarGalaxia() {
     if (t < 0.35) c.copy(cInterior).lerp(cMedio, t / 0.35);
     else c.copy(cMedio).lerp(cExterior, (t - 0.35) / 0.65);
     return Math.random() < 0.04 ? 5 + Math.random() * 4 : 1.2 + Math.random() * 2.6;
-  });
+  }, null, true);
   galaxia.add(espiral);
 
   // Anillo brillante pegado al planeta
@@ -686,7 +790,7 @@ async function iniciarGalaxia() {
     p.set(Math.cos(a) * r, gauss() * 0.25, Math.sin(a) * r);
     c.set('#e0458a');
     return 1 + Math.random() * 1.6;
-  });
+  }, null, true);
   galaxia.add(anillo);
 
   // Corazoncitos flotando entre las estrellas
@@ -721,7 +825,7 @@ async function iniciarGalaxia() {
     p.set(Math.cos(a) * r, gauss() * 3, Math.sin(a) * r);
     c.setHSL(0.92 + Math.random() * 0.06, 1, 0.65);
     return 4 + Math.random() * 6;
-  }, texCorazon);
+  }, texCorazon, true);
   galaxia.add(corazones);
 
   // ---------- Planeta corazón ----------
@@ -1033,7 +1137,7 @@ async function iniciarGalaxia() {
   }
 
   // ---------- Fuegos artificiales a lo lejos ----------
-  const MAX_FUEGO = esMovil ? 2500 : 5000;
+  const MAX_FUEGO = esMovil ? 4000 : 8000;
   const fPos = new Float32Array(MAX_FUEGO * 3);
   const fVel = new Float32Array(MAX_FUEGO * 3);
   const fCol = new Float32Array(MAX_FUEGO * 3);
@@ -1130,6 +1234,91 @@ async function iniciarGalaxia() {
       fPos[j] += fVel[j] * dt; fPos[j + 1] += fVel[j + 1] * dt; fPos[j + 2] += fVel[j + 2] * dt;
     }
     for (const nombre of ['position', 'aColor', 'aSize', 'aVida']) geoFuego.attributes[nombre].needsUpdate = true;
+  }
+
+  // ---------- Cometa que se estrella contra el centro (solo una vez) ----------
+  const ORIGEN = new THREE.Vector3();
+  const T_COMETA = 9, DUR_COMETA = 2.8;
+  const impacto = { fase: 'espera', t: 0, inicio: new THREE.Vector3(), sacudida: 0 };
+  const brilloAditivo = { blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0 };
+  const cabezaCometa = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCabeza, ...brilloAditivo }));
+  const haloCometa = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHalo, color: '#ffd6ea', ...brilloAditivo }));
+  const destelloImpacto = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCabeza, depthTest: false, ...brilloAditivo }));
+  destelloImpacto.renderOrder = 10;
+  const ondaImpacto = new THREE.Mesh(
+    new THREE.RingGeometry(0.85, 1, 96),
+    new THREE.MeshBasicMaterial({ color: '#ff9cc6', side: THREE.DoubleSide, ...brilloAditivo })
+  );
+  ondaImpacto.rotation.x = -Math.PI / 2;
+  escena.add(cabezaCometa, haloCometa, destelloImpacto, ondaImpacto);
+  const posCometa = new THREE.Vector3();
+  const colorCometa = new THREE.Color();
+  const suave = (x) => x * x * (3 - 2 * x);
+
+  function explotarCentro() {
+    cabezaCometa.visible = haloCometa.visible = false;
+    for (let k = 0; k < (esMovil ? 250 : 400); k++) {
+      dirFuego.randomDirection().multiplyScalar(20 + Math.random() * 45);
+      colorFuego.set(colorAlAzar());
+      particulaFuego(ORIGEN, dirFuego.x, dirFuego.y * 0.6, dirFuego.z, colorFuego, 10 + Math.random() * 14, 0.35 + Math.random() * 0.25);
+    }
+  }
+
+  function actualizarImpacto(t, dt) {
+    if (impacto.fase === 'fin') return;
+    if (impacto.fase === 'espera') {
+      if (t < T_COMETA) return;
+      // sale del fondo, del lado opuesto a la cámara, un poco arriba y a un lado
+      const az = Math.atan2(camara.position.x, camara.position.z);
+      impacto.inicio.set(-Math.sin(az) * 330 + Math.cos(az) * 40, 90, -Math.cos(az) * 330 - Math.sin(az) * 40);
+      impacto.fase = 'cayendo';
+      impacto.t = 0;
+    }
+    impacto.t += dt;
+
+    if (impacto.fase === 'cayendo') {
+      const k = Math.min(1, impacto.t / DUR_COMETA);
+      posCometa.lerpVectors(impacto.inicio, ORIGEN, k * k);
+      cabezaCometa.position.copy(posCometa);
+      haloCometa.position.copy(posCometa);
+      const tam = 8 + k * 14;
+      cabezaCometa.scale.set(tam, tam, 1);
+      haloCometa.scale.set(tam * 3, tam * 3, 1);
+      cabezaCometa.material.opacity = haloCometa.material.opacity = Math.min(1, impacto.t * 2);
+      for (let i = 0; i < 10; i++) {
+        colorCometa.set(COLORES_ESTELA[i % COLORES_ESTELA.length]);
+        particulaFuego(posCometa, gauss() * 2, gauss() * 2, gauss() * 2, colorCometa, 14 + Math.random() * 16, 0.7 + Math.random() * 0.5);
+      }
+      if (k >= 1) {
+        explotarCentro();
+        impacto.fase = 'explosion';
+        impacto.t = 0;
+      }
+      return;
+    }
+
+    // explosión: se dispersa rápido, se sostiene un momento y luego todo se vuelve a armar
+    const e = impacto.t;
+    let fuerza;
+    if (e < 0.3) fuerza = suave(e / 0.3);
+    else if (e < 1) fuerza = 1;
+    else fuerza = 1 - suave(Math.min(1, (e - 1) / 3));
+    uExplosion.value = fuerza;
+    galaxia.scale.setScalar(1 + fuerza * 0.5);
+    ruedaFotos.scale.setScalar(1 + fuerza * 1.2);
+    destelloImpacto.material.opacity = Math.max(0, 1 - e / 0.9);
+    const sd = 20 + e * 160;
+    destelloImpacto.scale.set(sd, sd, 1);
+    ondaImpacto.material.opacity = Math.max(0, 0.9 - e / 1.8);
+    ondaImpacto.scale.setScalar(2 + e * 70);
+    impacto.sacudida = Math.max(0, 1.6 * (1 - e));
+    if (e > 4.2) {
+      uExplosion.value = 0;
+      galaxia.scale.setScalar(1);
+      ruedaFotos.scale.setScalar(1);
+      impacto.sacudida = 0;
+      impacto.fase = 'fin';
+    }
   }
 
   // ---------- Título 3D ----------
@@ -1500,6 +1689,7 @@ async function iniciarGalaxia() {
 
   // ---------- Animación ----------
   const reloj = new THREE.Clock();
+  const sacudida = new THREE.Vector3();
   const DURACION_INTRO = 4.5;
   const suavizar = (t) => 1 - Math.pow(1 - t, 3);
 
@@ -1515,7 +1705,7 @@ async function iniciarGalaxia() {
     halo.material.opacity = 0.75 + Math.sin(t * 1.5) * 0.2;
 
     actualizarChispas(dt);
-    actualizarFugaz(dt);
+    actualizarFugaces(dt);
     for (const gl of galaxiasLejanas) gl.rotateY(gl.userData.giro * dt);
     for (const tx of textosCielo) tx.position.y = yTexto + Math.sin(t * 0.5) * 3;
     actualizarFuegos(dt);
@@ -1544,7 +1734,16 @@ async function iniciarGalaxia() {
       controles.update();
     }
 
-    renderer.render(escena, camara);
+    actualizarImpacto(t, dt);
+    if (impacto.sacudida > 0) {
+      // vibración: se mueve la cámara solo para este cuadro
+      sacudida.set(gauss(), gauss(), gauss()).multiplyScalar(impacto.sacudida);
+      camara.position.add(sacudida);
+      renderer.render(escena, camara);
+      camara.position.sub(sacudida);
+    } else {
+      renderer.render(escena, camara);
+    }
     requestAnimationFrame(animar);
   }
   animar();
