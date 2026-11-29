@@ -468,7 +468,7 @@ async function iniciarGalaxia() {
   controles.minDistance = 14;
   controles.maxDistance = 180;
   controles.autoRotate = true;
-  controles.autoRotateSpeed = 0.35;
+  controles.autoRotateSpeed = 0.5;
   controles.enabled = false;
 
   // Luces
@@ -791,6 +791,163 @@ async function iniciarGalaxia() {
   halo.scale.set(30, 30, 1);
   escena.add(halo);
 
+  // ---------- Sistema solar lejano ----------
+  // en el hueco entre dos galaxias lejanas (300° y 360°), del lado que el giro automático trae al centro
+  const sistemaSolar = new THREE.Group();
+  const anguloSistema = THREE.MathUtils.degToRad(330);
+  sistemaSolar.position.set(Math.cos(anguloSistema) * 240, 34, Math.sin(anguloSistema) * 240);
+  sistemaSolar.rotation.set(0.38, 0, 0.12);
+  escena.add(sistemaSolar);
+
+  const uniformesSol = { uTime: uniformesComunes.uTime };
+  const sol = new THREE.Mesh(
+    new THREE.SphereGeometry(11, 64, 64),
+    new THREE.ShaderMaterial({
+      uniforms: uniformesSol,
+      vertexShader: `
+        varying vec3 vPos; varying vec3 vNormal; varying vec3 vVista;
+        void main() {
+          vPos = position;
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vVista = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec3 vPos; varying vec3 vNormal; varying vec3 vVista;
+        float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float ruido(vec3 x) {
+          vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }
+        float fbm(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * ruido(p); p *= 2.0; a *= 0.5; } return v; }
+        void main() {
+          vec3 p = normalize(vPos) * 2.2;
+          float n = fbm(p + vec3(uTime * 0.12, uTime * 0.07, 0.0));
+          float n2 = fbm(p * 2.0 - vec3(0.0, uTime * 0.1, uTime * 0.05));
+          vec3 col = mix(vec3(1.0, 0.38, 0.04), vec3(1.0, 0.86, 0.35), smoothstep(0.3, 0.75, n));
+          col += vec3(1.0, 0.95, 0.7) * smoothstep(0.62, 0.8, n2) * 0.6;
+          float borde = pow(1.0 - max(dot(vNormal, vVista), 0.0), 2.0);
+          col += borde * vec3(1.0, 0.55, 0.15);
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    })
+  );
+  sistemaSolar.add(sol);
+
+  const texBrilloSol = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, 'rgba(255, 220, 140, 1)');
+    grad.addColorStop(0.2, 'rgba(255, 160, 60, 0.6)');
+    grad.addColorStop(0.5, 'rgba(255, 90, 40, 0.15)');
+    grad.addColorStop(1, 'rgba(255, 60, 30, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(cv);
+  })();
+  const brillosSol = [52, 115].map((s) => {
+    const b = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: texBrilloSol, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false,
+    }));
+    b.scale.set(s, s, 1);
+    sistemaSolar.add(b);
+    return b;
+  });
+  // sin caída de luz, pero solo alcanza a sus planetas
+  sistemaSolar.add(new THREE.PointLight('#ffc27a', 3, 95, 0));
+
+  // ---------- Planetas en órbita ----------
+  function texturaBandas(colores, remolinos) {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 256;
+    const g = cv.getContext('2d');
+    let y = 0;
+    while (y < 256) {
+      const alto = 8 + Math.random() * 26;
+      g.fillStyle = colores[Math.floor(Math.random() * colores.length)];
+      g.beginPath();
+      g.moveTo(0, y);
+      for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x * 0.03 + y) * 3);
+      g.lineTo(512, y + alto + 4);
+      g.lineTo(0, y + alto + 4);
+      g.fill();
+      y += alto;
+    }
+    for (let i = 0; i < remolinos; i++) {
+      g.fillStyle = `rgba(255, 255, 255, ${0.15 + Math.random() * 0.25})`;
+      g.beginPath();
+      g.ellipse(Math.random() * 512, Math.random() * 256, 10 + Math.random() * 30, 3 + Math.random() * 6, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  const texAnillo = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    grad.addColorStop(0.64, 'rgba(0, 0, 0, 0)');
+    for (let i = 0; i < 12; i++) {
+      const s = 0.66 + i * 0.028;
+      grad.addColorStop(s, `rgba(255, ${200 + Math.random() * 40}, ${210 + Math.random() * 40}, ${0.25 + Math.random() * 0.55})`);
+    }
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(cv);
+  })();
+
+  const planetas = [
+    { radio: 22, tam: 2, vel: 0.5, inclinacion: 0.05, colores: ['#ffd54a', '#ffe58a', '#e6b52e'], remolinos: 3 },
+    { radio: 34, tam: 3.2, vel: 0.32, inclinacion: -0.06, colores: ['#1fb5c9', '#3fd6e0', '#1a7fb3', '#7ff0e6'], remolinos: 14 },
+    { radio: 49, tam: 4.2, vel: 0.2, inclinacion: 0.08, colores: ['#c9a3ff', '#ffc9a8', '#e6b3ff', '#ffdcc2'], remolinos: 4, anillo: true },
+    { radio: 64, tam: 2.6, vel: 0.13, inclinacion: -0.04, colores: ['#ff7a8a', '#ff9e7a', '#d94f6a', '#ffc2b3'], remolinos: 6 },
+  ].map((datos, k, lista) => {
+    const pivote = new THREE.Object3D();
+    pivote.rotation.x = datos.inclinacion;
+    pivote.rotation.y = (k / lista.length) * Math.PI * 2;
+    sistemaSolar.add(pivote);
+
+    const planeta = new THREE.Mesh(
+      new THREE.SphereGeometry(datos.tam, 48, 48),
+      new THREE.MeshStandardMaterial({
+        map: texturaBandas(datos.colores, datos.remolinos), roughness: 0.6, metalness: 0.1,
+        emissive: new THREE.Color(datos.colores[0]), emissiveIntensity: 0.18,
+      })
+    );
+    planeta.position.x = datos.radio;
+    pivote.add(planeta);
+
+    if (datos.anillo) {
+      const anilloP = new THREE.Mesh(
+        new THREE.RingGeometry(datos.tam * 1.35, datos.tam * 2.2, 96),
+        new THREE.MeshBasicMaterial({ map: texAnillo, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+      );
+      anilloP.rotation.x = -Math.PI / 2 + 0.45;
+      planeta.add(anilloP);
+    }
+
+    // órbita marcada con una línea suave
+    const puntosOrbita = new THREE.EllipseCurve(0, 0, datos.radio, datos.radio).getPoints(128)
+      .map((p) => new THREE.Vector3(p.x, 0, p.y));
+    const orbita = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(puntosOrbita),
+      new THREE.LineBasicMaterial({ color: '#ffd6a8', transparent: true, opacity: 0.3, depthWrite: false, fog: false })
+    );
+    pivote.add(orbita);
+
+    return { pivote, planeta, vel: datos.vel };
+  });
+
   // ---------- Galaxias lejanas en el fondo ----------
   const galaxiasLejanas = [];
   const paresColor = [
@@ -848,6 +1005,10 @@ async function iniciarGalaxia() {
     g.font = '170px "Great Vibes", cursive';
     const lineas = CONFIG.textoCielo.split('\n');
     lineas.forEach((l, i) => g.fillText(l, AN / 2, AL / 2 + (i - (lineas.length - 1) / 2) * 210));
+    // que quepa a lo ancho de la pantalla (en celular vertical la vista es angosta)
+    const anchoTexto = Math.max(...lineas.map((l) => g.measureText(l).width)) / AN;
+    const mitadFovH = Math.atan(Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * camara.aspect);
+    const escalaTexto = Math.min(260, (0.86 * 2 * (DIST_TEXTO + posFinal.length()) * Math.tan(mitadFovH)) / anchoTexto);
     const datos = g.getImageData(0, 0, AN, AL).data;
     const pts = [];
     for (let y = 0; y < AL; y += paso) {
@@ -863,7 +1024,7 @@ async function iniciarGalaxia() {
         c.copy(cRosa).lerp(cOro, x / AN);
         return 7 + Math.random() * 5;
       });
-      texto.scale.setScalar(esMovil ? 220 : 260);
+      texto.scale.setScalar(escalaTexto);
       texto.position.set(0, yTexto, DIST_TEXTO * lado);
       texto.lookAt(0, yTexto, 0);
       escena.add(texto);
@@ -1241,13 +1402,19 @@ async function iniciarGalaxia() {
     if (tarjeta?.userData.src) {
       visor.querySelector('img').src = tarjeta.userData.src;
       visor.classList.add('abierto');
+      visorAbiertoEn = performance.now();
     } else {
       puntero.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
       raycaster.setFromCamera(puntero, camara);
       explotar(raycaster.ray.at(camara.position.distanceTo(controles.target) * 0.6, new THREE.Vector3()));
     }
   });
-  visor.addEventListener('click', () => visor.classList.remove('abierto'));
+  // en el celular, después del toque llega un "click" sobre el visor recién abierto; se ignora
+  let visorAbiertoEn = 0;
+  visor.addEventListener('click', () => {
+    if (performance.now() - visorAbiertoEn < 450) return;
+    visor.classList.remove('abierto');
+  });
 
   // ---------- Explosión de corazones y chispas al tocar ----------
   const MAX_CHISPAS = 900;
@@ -1352,6 +1519,12 @@ async function iniciarGalaxia() {
     for (const gl of galaxiasLejanas) gl.rotateY(gl.userData.giro * dt);
     for (const tx of textosCielo) tx.position.y = yTexto + Math.sin(t * 0.5) * 3;
     actualizarFuegos(dt);
+    sol.rotation.y += dt * 0.05;
+    brillosSol[1].material.opacity = 0.75 + Math.sin(t * 1.3) * 0.2;
+    for (const p of planetas) {
+      p.pivote.rotation.y += p.vel * dt;
+      p.planeta.rotation.y += dt * 0.6;
+    }
     for (const gl of globos) {
       gl.position.y += gl.userData.velocidad * dt;
       if (gl.position.y > 28) gl.position.y = -20;
