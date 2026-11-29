@@ -1195,7 +1195,8 @@ async function iniciarGalaxia() {
   }
   contenido.forEach(({ tex, src }, i) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    sp.scale.set(3.4, 4.25, 1);
+    const tam = esMovil ? 1.35 : 1;
+    sp.scale.set(3.4 * tam, 4.25 * tam, 1);
     const a = (i / contenido.length) * Math.PI * 2;
     sp.position.set(Math.cos(a) * 13, Math.sin(a * 2) * 0.8, Math.sin(a) * 13);
     sp.userData.src = src;
@@ -1204,21 +1205,45 @@ async function iniciarGalaxia() {
   });
   ruedaFotos.rotation.x = 0.12;
 
-  // Tocar una foto para verla en grande
+  // Tocar una foto para verla en grande.
+  // Se busca la tarjeta más cercana al dedo en pantalla (con margen), porque en el
+  // celular son pequeñas y van girando; un raycast exacto casi nunca le atina.
   const visor = $('visor');
   const raycaster = new THREE.Raycaster();
   const puntero = new THREE.Vector2();
+  const vTarjeta = new THREE.Vector3();
+  function tarjetaEn(x, y) {
+    let mejor = null, mejorD = Infinity;
+    const tanMitadFov = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+    for (const sp of tarjetas) {
+      sp.getWorldPosition(vTarjeta);
+      const dist = vTarjeta.distanceTo(camara.position);
+      vTarjeta.project(camara);
+      if (vTarjeta.z > 1) continue;
+      const sx = ((vTarjeta.x + 1) / 2) * innerWidth;
+      const sy = ((1 - vTarjeta.y) / 2) * innerHeight;
+      const mitadAlto = ((sp.scale.y / 2) / (dist * tanMitadFov)) * (innerHeight / 2);
+      const d = Math.hypot(sx - x, sy - y);
+      if (d < Math.max(mitadAlto * 1.2, 34) && d < mejorD) { mejor = sp; mejorD = d; }
+    }
+    return mejor;
+  }
+
   let inicioToque = null;
-  renderer.domElement.addEventListener('pointerdown', (e) => { inicioToque = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerdown', (e) => { inicioToque = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   renderer.domElement.addEventListener('pointerup', (e) => {
-    if (!inicioToque || Math.hypot(e.clientX - inicioToque[0], e.clientY - inicioToque[1]) > 6) return;
-    puntero.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    raycaster.setFromCamera(puntero, camara);
-    const hit = raycaster.intersectObjects(tarjetas)[0];
-    if (hit?.object.userData.src) {
-      visor.querySelector('img').src = hit.object.userData.src;
+    if (!inicioToque) return;
+    const movio = Math.hypot(e.clientX - inicioToque.x, e.clientY - inicioToque.y);
+    const tardo = performance.now() - inicioToque.t;
+    inicioToque = null;
+    if (movio > (e.pointerType === 'touch' ? 14 : 6) || tardo > 600) return;
+    const tarjeta = tarjetaEn(e.clientX, e.clientY);
+    if (tarjeta?.userData.src) {
+      visor.querySelector('img').src = tarjeta.userData.src;
       visor.classList.add('abierto');
     } else {
+      puntero.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+      raycaster.setFromCamera(puntero, camara);
       explotar(raycaster.ray.at(camara.position.distanceTo(controles.target) * 0.6, new THREE.Vector3()));
     }
   });
