@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Para ti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Poppins:wght@400;500;600&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rosa: #ff3d8b;
+    --rosa-claro: #ffb3d1;
+    --fondo: #12030d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--fondo); color: #fff; font-family: 'Poppins', sans-serif; }
+
+  /* ---------- Portada ---------- */
+  #portada {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px 16px;
+    background:
+      radial-gradient(ellipse at 50% 45%, #5a0f3c 0%, #2a0620 45%, #12030d 100%);
+    transition: opacity 1.2s ease, transform 1.2s ease;
+  }
+  #portada.salir { opacity: 0; transform: scale(1.15); pointer-events: none; }
+  #corazones { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .contenido { position: relative; z-index: 2; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .infinito { font-size: 30px; color: var(--rosa-claro); opacity: .85; margin-bottom: 14px; animation: latido 2.4s ease-in-out infinite; }
+  .arriba {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px; letter-spacing: 4px; text-transform: uppercase; color: var(--rosa-claro); font-weight: 600;
+  }
+  .arriba::before, .arriba::after { content: ''; width: 32px; height: 1px; background: currentColor; opacity: .6; }
+  h1 {
+    font-family: 'Cormorant Garamond', serif; font-weight: 600;
+    font-size: clamp(42px, 9vw, 76px); line-height: 1; margin-top: 10px;
+    text-shadow: 0 0 24px rgba(255, 61, 139, .55);
+  }
+  h2 {
+    font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 500;
+    font-size: clamp(30px, 6vw, 48px); color: var(--rosa-claro); margin-top: 4px;
+    text-shadow: 0 0 18px rgba(255, 61, 139, .7);
+  }
+
+  .pastel {
+    width: min(320px, 70vw); margin: 14px 0 6px; overflow: visible;
+    filter: drop-shadow(0 0 28px rgba(255, 61, 139, .45));
+    animation: flotar 4s ease-in-out infinite;
+  }
+  .llama { transform-box: fill-box; transform-origin: 50% 100%; animation: parpadeo .16s ease-in-out infinite alternate; }
+  .halo-llama { transform-box: fill-box; transform-origin: center; animation: respirar 1.2s ease-in-out infinite alternate; }
+  .apagado .llama, .apagado .halo-llama { animation: apagar .35s ease forwards; }
+  .humo { fill: rgba(235, 225, 235, .7); transform-box: fill-box; transform-origin: center; animation: humo 1.8s ease-out forwards; }
+  #entrar.oculto { opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+
+  #entrar {
+    font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 3px; text-transform: uppercase;
+    color: #fff; border: 0; cursor: pointer;
+    padding: 16px 34px; border-radius: 999px;
+    background: linear-gradient(135deg, #ff5fa2, #e0176c);
+    box-shadow: 0 8px 30px rgba(255, 61, 139, .55), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: transform .2s ease, box-shadow .2s ease;
+    animation: latido 2.4s ease-in-out infinite;
+  }
+  #entrar:hover { transform: scale(1.06); box-shadow: 0 10px 40px rgba(255, 61, 139, .8); }
+
+  @keyframes latido { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  @keyframes flotar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes parpadeo { from { transform: scale(1, 1) rotate(-3deg); } to { transform: scale(.9, 1.08) rotate(3deg); } }
+  @keyframes respirar { from { transform: scale(.85); opacity: .7; } to { transform: scale(1.15); opacity: 1; } }
+  @keyframes apagar { to { transform: scale(0); opacity: 0; } }
+  @keyframes humo { from { transform: translateY(0) scale(.4); opacity: .9; } to { transform: translateY(-45px) scale(2); opacity: 0; } }
+
+  /* ---------- Galaxia ---------- */
+  #galaxia { position: fixed; inset: 0; opacity: 0; transition: opacity 1.6s ease; }
+  #galaxia.visible { opacity: 1; }
+  #galaxia canvas { display: block; touch-action: none; }
+
+  .boton-flotante {
+    position: fixed; z-index: 5; top: 16px;
+    display: flex; align-items: center; gap: 8px;
+    height: 40px; padding: 0 14px; border-radius: 999px;
+    background: rgba(20, 4, 16, .55); border: 1px solid rgba(255, 179, 209, .3);
+    color: #fff; font: 600 11px 'Poppins', sans-serif; letter-spacing: 1.5px; text-transform: uppercase;
+    backdrop-filter: blur(8px); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .8s ease;
+  }
+  .visible-ui .boton-flotante { opacity: 1; pointer-events: auto; }
+  #btnPantalla { left: 16px; width: 40px; padding: 0; justify-content: center; }
+  #btnMusica { right: 16px; }
+  #btnMusica.oculto { display: none; }
+  .barras { display: flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .barras i { width: 2px; background: var(--rosa); border-radius: 1px; animation: barra 1s ease-in-out infinite; }
+  .barras i:nth-child(2) { animation-delay: .2s; } .barras i:nth-child(3) { animation-delay: .4s; } .barras i:nth-child(4) { animation-delay: .1s; }
+  .pausada .barras i { animation: none; height: 3px !important; }
+  @keyframes barra { 0%,100% { height: 3px; } 50% { height: 12px; } }
+
+
+  #visor {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 2, 8, .8); backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none; transition: opacity .4s ease;
+  }
+  #visor.abierto { opacity: 1; pointer-events: auto; }
+  #visor img {
+    max-width: min(90vw, 520px); max-height: 80vh; border-radius: 16px;
+    border: 6px solid #fff; box-shadow: 0 0 60px rgba(255, 61, 139, .7);
+    transform: scale(.85); transition: transform .4s ease;
+  }
+  #visor.abierto img { transform: scale(1); }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<section id="portada">
+  <canvas id="corazones"></canvas>
+  <div class="contenido">
+    <div class="infinito">🎉</div>
+    <div class="arriba" id="txtArriba"></div>
+    <h1 id="txtTitulo"></h1>
+    <h2 id="txtCursiva"></h2>
+    <svg class="pastel" id="pastel" viewBox="0 0 200 230">
+      <defs>
+        <linearGradient id="gBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9cc6"/><stop offset="1" stop-color="#c92f6c"/></linearGradient>
+        <linearGradient id="gArriba" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3ee"/><stop offset="1" stop-color="#ff9cc6"/></linearGradient>
+        <radialGradient id="gLlama" cx="50%" cy="70%" r="65%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffd54a"/><stop offset="1" stop-color="#ff7a2e"/></radialGradient>
+        <radialGradient id="gHalo"><stop offset="0" stop-color="#ffd54a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></radialGradient>
+        <pattern id="rayas" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="6" height="6" fill="#fff"/><rect width="3" height="6" fill="#ff5fa2"/></pattern>
+      </defs>
+      <!-- plato -->
+      <ellipse cx="100" cy="212" rx="94" ry="13" fill="#ffd6ea" opacity=".9"/>
+      <ellipse cx="100" cy="208" rx="84" ry="9" fill="#fff"/>
+      <!-- piso de abajo -->
+      <rect x="22" y="140" width="156" height="66" rx="12" fill="url(#gBase)"/>
+      <ellipse cx="100" cy="140" rx="78" ry="12" fill="#ffb3d1"/>
+      <path id="glaseadoAbajo" fill="#fff4f8"/>
+      <!-- piso de arriba -->
+      <rect x="48" y="88" width="104" height="54" rx="10" fill="url(#gArriba)"/>
+      <ellipse cx="100" cy="88" rx="52" ry="9" fill="#fff"/>
+      <path id="glaseadoArriba" fill="#fff"/>
+      <g id="decoracion"></g>
+      <g id="velas"></g>
+    </svg>
+    <button id="entrar"></button>
+  </div>
+</section>
+
+<section id="galaxia"></section>
+
+<button class="boton-flotante" id="btnPantalla" aria-label="Pantalla completa">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+</button>
+<button class="boton-flotante" id="btnMusica"><span class="barras"><i></i><i></i><i></i><i></i></span>Música</button>
+<div id="visor"><img alt=""></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+// =====================================================================
+//  PERSONALIZA AQUÍ
+// =====================================================================
+const CONFIG = {
+  textoArriba: 'Hoy es tu día',
+  titulo: 'Feliz cumpleaños',
+  cursiva: 'Diomara E. C. G.',
+  boton: 'Sopla las velas 🎂',
+  velas: 3,
+  titulo3D: 'Diomara',           // solo letras y números (sin tildes ni emojis)
+  textoCielo: 'Feliz cumpleaños\npreciosa', // texto de estrellas a lo lejos (\n = salto de línea)
+  frases: [
+    'Feliz cumpleaños 🎂', 'Que se cumplan tus deseos ✨', 'Eres increíble 🌟', 'Brilla siempre ⭐',
+    'Un año más de vida 🥳', 'Mucho éxito 🚀', 'Que seas muy feliz 💖', 'Disfruta tu día 🎉',
+  ],
+  // Deja la lista vacía para buscar automáticamente fotos/1 ... fotos/12 (.jpg, .jpeg, .png o .webp)
+  fotos: [],
+  // Tarjeta con frase que gira junto a las fotos (pon '' para quitarla)
+  fraseTarjeta: 'Que la vida te devuelva toda la alegría que tú regalas',
+  musica: 'musica/2.mp3',        // pon '' para quitar la música
+};
+// =====================================================================
+
+const $ = (id) => document.getElementById(id);
+$('txtArriba').textContent = CONFIG.textoArriba;
+$('txtTitulo').textContent = CONFIG.titulo;
+$('txtCursiva').textContent = CONFIG.cursiva;
+$('entrar').textContent = CONFIG.boton;
+document.title = CONFIG.titulo;
+
+const esMovil = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
+const COLORES_FIESTA = ['#ffd54a', '#4dd9ff', '#b48cff', '#7dffb0', '#ff8a5c', '#ff5fa2', '#ffffff'];
+
+// ---------- Pastel ----------
+// Chorreado del glaseado: cada gota es [ancho, largo]
+function glaseado(x0, y0, gotas) {
+  let d = `M${x0} ${y0 - 6} L${x0} ${y0}`;
+  for (const [w, h] of gotas) d += ` q0 ${h} ${w / 2} ${h} q${w / 2} 0 ${w / 2} ${-h}`;
+  return d;
+}
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs) => {
+  const el = document.createElementNS(NS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+};
+
+$('glaseadoAbajo').setAttribute('d',
+  glaseado(22, 146, [[16, 14], [20, 22], [18, 12], [22, 26], [16, 16], [20, 20], [24, 12], [20, 18]]) +
+  ' L178 140 A78 12 0 0 0 22 140 Z');
+$('glaseadoArriba').setAttribute('d',
+  glaseado(48, 93, [[14, 10], [18, 16], [16, 8], [20, 18], [18, 12], [18, 14]]) +
+  ' L152 88 A52 9 0 0 0 48 88 Z');
+
+const deco = $('decoracion');
+for (let x = 30; x <= 170; x += 10) deco.appendChild(svgEl('circle', { cx: x, cy: 203, r: 3.4, fill: '#fff4f8' }));
+for (let i = 0; i < 26; i++) {
+  const x = 30 + Math.random() * 140, y = 170 + Math.random() * 26;
+  deco.appendChild(svgEl('rect', {
+    x, y, width: 7, height: 2.4, rx: 1.2,
+    fill: COLORES_FIESTA[i % COLORES_FIESTA.length],
+    transform: `rotate(${Math.random() * 180} ${x} ${y})`,
+  }));
+}
+for (let i = 0; i < 5; i++) {
+  const x = 58 + i * 21;
+  deco.appendChild(svgEl('circle', { cx: x, cy: 128, r: 4.5, fill: '#ff3d8b' }));
+  deco.appendChild(svgEl('circle', { cx: x - 1.4, cy: 126.6, r: 1.4, fill: '#fff', opacity: .8 }));
+}
+
+const velas = $('velas');
+const nVelas = Math.max(1, Math.min(CONFIG.velas, 7));
+for (let i = 0; i < nVelas; i++) {
+  const x = nVelas === 1 ? 100 : 70 + (60 / (nVelas - 1)) * i;
+  const y = 54 + (i % 2) * 4;
+  velas.appendChild(svgEl('rect', { x: x - 4, y, width: 8, height: 92 - y, rx: 2, fill: 'url(#rayas)' }));
+  velas.appendChild(svgEl('line', { x1: x, y1: y, x2: x, y2: y - 5, stroke: '#5a3a2a', 'stroke-width': 1.5 }));
+  velas.appendChild(svgEl('circle', { class: 'halo-llama', cx: x, cy: y - 14, r: 15, fill: 'url(#gHalo)' }));
+  velas.appendChild(svgEl('path', {
+    class: 'llama', fill: 'url(#gLlama)',
+    d: `M${x} ${y - 26} C${x + 7} ${y - 17}, ${x + 6} ${y - 5}, ${x} ${y - 4} C${x - 6} ${y - 5}, ${x - 7} ${y - 17}, ${x} ${y - 26} Z`,
+  }));
+}
+
+function soplarVelas() {
+  $('pastel').classList.add('apagado');
+  velas.querySelectorAll('.llama').forEach((llama, i) => {
+    const b = llama.getBBox();
+    for (let k = 0; k < 3; k++) {
+      const humo = svgEl('circle', { class: 'humo', cx: b.x + b.width / 2 + (k - 1) * 2, cy: b.y + b.height - 4, r: 4 });
+      humo.style.animationDelay = `${0.15 + k * 0.18 + i * 0.05}s`;
+      velas.appendChild(humo);
+    }
+  });
+  const r = $('pastel').getBoundingClientRect();
+  lanzarConfeti(r.left + r.width / 2, r.top + r.height * 0.25);
+}
+
+// ---------- Confeti de la portada ----------
+const confeti = [];
+function lanzarConfeti(x, y) {
+  for (let i = 0; i < 160; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.2;
+    const v = 4 + Math.random() * 9;
+    confeti.push({
+      x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4,
+      w: 5 + Math.random() * 6, h: 3 + Math.random() * 4,
+      color: COLORES_FIESTA[i % COLORES_FIESTA.length], vida: 1,
+    });
+  }
+}
+function dibujarConfeti() {
+  for (let i = confeti.length - 1; i >= 0; i--) {
+    const p = confeti[i];
+    p.vy += 0.22; p.vx *= 0.985;
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    p.vida -= 0.006;
+    if (p.vida <= 0 || p.y > innerHeight + 20) { confeti.splice(i, 1); continue; }
+    c2d.save();
+    c2d.globalAlpha = Math.min(1, p.vida * 2);
+    c2d.translate(p.x, p.y);
+    c2d.rotate(p.rot);
+    c2d.fillStyle = p.color;
+    c2d.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.rot * 2)));
+    c2d.restore();
+  }
+}
+
+// ---------- Utilidades de dibujo ----------
+function caminoCorazon(ctx, x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.3);
+  ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+  ctx.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.8, x, y + s);
+  ctx.bezierCurveTo(x, y + s * 0.8, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
+  ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3);
+  ctx.closePath();
+}
+
+function rectRedondo(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+// ---------- Portada: corazones flotando ----------
+const lienzo = $('corazones');
+const c2d = lienzo.getContext('2d');
+let portadaActiva = true;
+const flotantes = Array.from({ length: esMovil ? 28 : 50 }, () => nuevoFlotante(true));
+
+function nuevoFlotante(inicio) {
+  return {
+    x: Math.random(),
+    y: inicio ? Math.random() : 1.05,
+    s: 6 + Math.random() * 18,
+    v: 0.0006 + Math.random() * 0.0012,
+    fase: Math.random() * Math.PI * 2,
+    a: 0.15 + Math.random() * 0.45,
+    brillo: Math.random() < 0.35,
+  };
+}
+
+function ajustarLienzo() {
+  const dpr = Math.min(devicePixelRatio, 2);
+  lienzo.width = innerWidth * dpr;
+  lienzo.height = innerHeight * dpr;
+  c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+ajustarLienzo();
+
+function animarPortada(t) {
+  if (!portadaActiva) return;
+  c2d.clearRect(0, 0, innerWidth, innerHeight);
+  for (let i = 0; i < flotantes.length; i++) {
+    const f = flotantes[i];
+    f.y -= f.v;
+    if (f.y < -0.05) flotantes[i] = nuevoFlotante(false);
+    const x = f.x * innerWidth + Math.sin(t * 0.001 + f.fase) * 18;
+    const y = f.y * innerHeight;
+    if (f.brillo) {
+      c2d.fillStyle = `rgba(255, 220, 235, ${f.a})`;
+      c2d.beginPath();
+      c2d.arc(x, y, 1.6, 0, Math.PI * 2);
+      c2d.fill();
+    } else {
+      c2d.fillStyle = `rgba(255, 61, 139, ${f.a})`;
+      caminoCorazon(c2d, x, y, f.s);
+      c2d.fill();
+    }
+  }
+  dibujarConfeti();
+  requestAnimationFrame(animarPortada);
+}
+requestAnimationFrame(animarPortada);
+
+// ---------- Fotos y música ----------
+function cargarImagen(src) {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = () => ok(null);
+    img.src = src;
+  });
+}
+
+async function buscarFotos() {
+  if (CONFIG.fotos.length) {
+    return (await Promise.all(CONFIG.fotos.map(cargarImagen))).filter(Boolean);
+  }
+  const extensiones = ['jpg', 'jpeg', 'png', 'webp'];
+  const cargarNumero = async (i) => {
+    for (const ext of extensiones) {
+      const img = await cargarImagen(`fotos/${i}.${ext}`);
+      if (img) return img;
+    }
+    return null;
+  };
+  const intentos = [];
+  for (let i = 1; i <= 12; i++) intentos.push(cargarNumero(i));
+  return (await Promise.all(intentos)).filter(Boolean);
+}
+
+const promesaFotos = buscarFotos();
+const promesaFuente = new FontLoader().loadAsync(
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json'
+).catch(() => null);
+
+let audio = null;
+const btnMusica = $('btnMusica');
+if (CONFIG.musica) {
+  audio = new Audio(CONFIG.musica);
+  audio.loop = true;
+  audio.volume = 0.7;
+  audio.addEventListener('error', () => btnMusica.classList.add('oculto'));
+} else {
+  btnMusica.classList.add('oculto');
+}
+btnMusica.addEventListener('click', () => {
+  if (!audio) return;
+  if (audio.paused) { audio.play(); btnMusica.classList.remove('pausada'); }
+  else { audio.pause(); btnMusica.classList.add('pausada'); }
+});
+
+$('btnPantalla').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+});
+
+// ---------- Entrar ----------
+$('entrar').addEventListener('click', async () => {
+  audio?.play().catch(() => btnMusica.classList.add('pausada'));
+  $('entrar').classList.add('oculto');
+  soplarVelas();
+  await new Promise((ok) => setTimeout(ok, 700));
+  $('portada').classList.add('salir');
+  await iniciarGalaxia();
+  $('galaxia').classList.add('visible');
+  document.body.classList.add('visible-ui');
+  setTimeout(() => { portadaActiva = false; $('portada').remove(); }, 1300);
+});
+
+// =====================================================================
+//  GALAXIA 3D
+// =====================================================================
+async function iniciarGalaxia() {
+  await document.fonts.ready;
+  const [fotos, fuente] = await Promise.all([promesaFotos, promesaFuente]);
+
+  const contenedor = $('galaxia');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  contenedor.appendChild(renderer.domElement);
+
+  const escena = new THREE.Scene();
+  escena.background = new THREE.Color('#07020a');
+  escena.fog = new THREE.FogExp2('#07020a', 0.0045);
+
+  const camara = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
+  const factorDistancia = () => (innerWidth < innerHeight ? 1.6 : 1);
+  const posFinal = new THREE.Vector3(0, 17, 46).multiplyScalar(factorDistancia());
+  const posInicio = new THREE.Vector3(0, 140, 260);
+  camara.position.copy(posInicio);
+
+  const controles = new OrbitControls(camara, renderer.domElement);
+  controles.enableDamping = true;
+  controles.dampingFactor = 0.06;
+  controles.enablePan = false;
+  controles.minDistance = 14;
+  controles.maxDistance = 180;
+  controles.autoRotate = true;
+  controles.autoRotateSpeed = 0.35;
+  controles.enabled = false;
+
+  // Luces
+  escena.add(new THREE.AmbientLight('#ff9cc6', 0.5));
+  const luzPlaneta = new THREE.PointLight('#ff5fa2', 600, 120);
+  luzPlaneta.position.set(14, 12, 18);
+  escena.add(luzPlaneta);
+  const luzDir = new THREE.DirectionalLight('#ffffff', 1.4);
+  luzDir.position.set(-20, 30, 25);
+  escena.add(luzDir);
+
+  // ---------- Material de partículas (puntos suaves o corazones) ----------
+  const uniformesComunes = {
+    uTime: { value: 0 },
+    uPR: { value: renderer.getPixelRatio() },
+  };
+
+  const vertexParticulas = `
+    uniform float uTime; uniform float uPR;
+    attribute float aSize; attribute float aRand; attribute vec3 aColor;
+    varying vec3 vColor; varying float vTw;
+    void main() {
+      vColor = aColor;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vTw = 0.6 + 0.4 * sin(uTime * 2.0 + aRand * 6.2831);
+      gl_PointSize = aSize * (0.75 + 0.25 * vTw) * uPR * (220.0 / -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }`;
+
+  function materialParticulas(textura) {
+    return new THREE.ShaderMaterial({
+      uniforms: { ...uniformesComunes, uTex: { value: textura } },
+      vertexShader: vertexParticulas,
+      fragmentShader: textura ? `
+        uniform sampler2D uTex; varying vec3 vColor; varying float vTw;
+        void main() {
+          vec4 t = texture2D(uTex, vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y));
+          gl_FragColor = vec4(vColor * t.rgb * (0.7 + 0.5 * vTw), t.a);
+        }` : `
+        varying vec3 vColor; varying float vTw;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          float a = pow(smoothstep(0.5, 0.0, d), 1.6);
+          gl_FragColor = vec4(vColor * (0.8 + 0.4 * vTw), a);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+  }
+
+  function crearPuntos(cantidad, generador, textura) {
+    const pos = new Float32Array(cantidad * 3);
+    const col = new Float32Array(cantidad * 3);
+    const tam = new Float32Array(cantidad);
+    const rnd = new Float32Array(cantidad);
+    const p = new THREE.Vector3();
+    const c = new THREE.Color();
+    for (let i = 0; i < cantidad; i++) {
+      const s = generador(i, p, c);
+      p.toArray(pos, i * 3);
+      c.toArray(col, i * 3);
+      tam[i] = s;
+      rnd[i] = Math.random();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(tam, 1));
+    geo.setAttribute('aRand', new THREE.BufferAttribute(rnd, 1));
+    return new THREE.Points(geo, materialParticulas(textura));
+  }
+
+  const gauss = () => {
+    const u = 1 - Math.random(), v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+
+  // ---------- Estrellas de fondo ----------
+  const estrellas = crearPuntos(esMovil ? 2500 : 5000, (i, p, c) => {
+    p.setFromSphericalCoords(400 + Math.random() * 500, Math.acos(2 * Math.random() - 1), Math.random() * Math.PI * 2);
+    c.setHSL(0.9 + Math.random() * 0.15, 0.4, 0.85);
+    return 1.5 + Math.random() * 3;
+  });
+  escena.add(estrellas);
+
+  // ---------- Cielo: degradado, nebulosas y estrellas fugaces ----------
+  const cielo = new THREE.Mesh(
+    new THREE.SphereGeometry(1000, 48, 24),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec3 vDir;
+        void main() {
+          float horizonte = 1.0 - abs(vDir.y);
+          vec3 arriba = vec3(0.02, 0.006, 0.035);
+          vec3 medio = vec3(0.10, 0.02, 0.14);
+          vec3 rosa = vec3(0.22, 0.03, 0.14);
+          vec3 col = mix(arriba, medio, smoothstep(0.2, 0.95, horizonte));
+          col = mix(col, rosa, pow(horizonte, 8.0) * (0.6 + 0.4 * sin(vDir.x * 3.0 + vDir.z * 2.0)));
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    })
+  );
+  cielo.renderOrder = -1;
+  escena.add(cielo);
+
+  const texNebulosa = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const g = cv.getContext('2d');
+    for (let i = 0; i < 16; i++) {
+      const x = 128 + (Math.random() - 0.5) * 120, y = 128 + (Math.random() - 0.5) * 120;
+      const r = 30 + Math.random() * 70;
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${0.08 + Math.random() * 0.14})`);
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+    }
+    return new THREE.CanvasTexture(cv);
+  })();
+
+  const coloresNebulosa = ['#b03cff', '#ff2e88', '#3c6bff', '#ff5fa2', '#7a2cff'];
+  for (let i = 0; i < 12; i++) {
+    const nube = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: texNebulosa, color: coloresNebulosa[i % coloresNebulosa.length],
+      transparent: true, opacity: 0.35 + Math.random() * 0.3, depthWrite: false, fog: false,
+      blending: THREE.AdditiveBlending, rotation: Math.random() * Math.PI * 2,
+    }));
+    const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
+    const d = 380 + Math.random() * 250;
+    nube.position.set(Math.cos(a) * d, -60 + Math.random() * 260, Math.sin(a) * d);
+    const s = 260 + Math.random() * 260;
+    nube.scale.set(s, s * (0.6 + Math.random() * 0.4), 1);
+    escena.add(nube);
+  }
+
+  const texFugaz = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 8;
+    const g = cv.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 256, 0);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    grad.addColorStop(0.85, 'rgba(255, 200, 230, 0.8)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 1)');
+    g.fillStyle = grad;
+    g.fillRect(0, 2, 256, 4);
+    return new THREE.CanvasTexture(cv);
+  })();
+  escena.add(camara);
+  const fugaz = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texFugaz, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0,
+  }));
+  fugaz.scale.set(70, 1.6, 1);
+  camara.add(fugaz);
+  const estadoFugaz = { vida: 0, espera: 3, dir: new THREE.Vector2() };
+
+  function actualizarFugaz(dt) {
+    if (estadoFugaz.vida <= 0) {
+      estadoFugaz.espera -= dt;
+      fugaz.material.opacity = 0;
+      if (estadoFugaz.espera > 0) return;
+      const izquierda = Math.random() < 0.5;
+      const a = (izquierda ? -1 : 1) * (0.35 + Math.random() * 0.4) + (izquierda ? 0 : Math.PI);
+      estadoFugaz.dir.set(Math.cos(a), Math.sin(a));
+      fugaz.material.rotation = a;
+      fugaz.position.set((izquierda ? -1 : 1) * (60 + Math.random() * 160), 80 + Math.random() * 110, -420);
+      estadoFugaz.vida = 1;
+      estadoFugaz.espera = 2.5 + Math.random() * 4;
+    }
+    estadoFugaz.vida -= dt * 0.9;
+    fugaz.position.x += estadoFugaz.dir.x * 340 * dt;
+    fugaz.position.y += estadoFugaz.dir.y * 340 * dt;
+    fugaz.material.opacity = Math.sin(Math.max(0, estadoFugaz.vida) * Math.PI);
+  }
+
+  // ---------- Galaxia espiral ----------
+  const galaxia = new THREE.Group();
+  escena.add(galaxia);
+
+  const RADIO = 64, BRAZOS = 4, RADIO_MIN = 10;
+  const cInterior = new THREE.Color('#ff9ccb');
+  const cMedio = new THREE.Color('#ff2e88');
+  const cExterior = new THREE.Color('#8a2be2');
+
+  const espiral = crearPuntos(esMovil ? 20000 : 38000, (i, p, c) => {
+    const r = RADIO_MIN + Math.pow(Math.random(), 1.5) * RADIO;
+    const rama = ((i % BRAZOS) / BRAZOS) * Math.PI * 2;
+    const giro = r * 0.085;
+    const dispersion = r * 0.09;
+    p.set(
+      Math.cos(rama + giro) * r + gauss() * dispersion,
+      gauss() * (0.6 + (RADIO - r) * 0.03),
+      Math.sin(rama + giro) * r + gauss() * dispersion
+    );
+    const t = (r - RADIO_MIN) / RADIO;
+    if (t < 0.35) c.copy(cInterior).lerp(cMedio, t / 0.35);
+    else c.copy(cMedio).lerp(cExterior, (t - 0.35) / 0.65);
+    return Math.random() < 0.04 ? 5 + Math.random() * 4 : 1.2 + Math.random() * 2.6;
+  });
+  galaxia.add(espiral);
+
+  // Anillo brillante pegado al planeta
+  const anillo = crearPuntos(esMovil ? 3000 : 6000, (i, p, c) => {
+    const r = 9.5 + Math.abs(gauss()) * 2.2;
+    const a = Math.random() * Math.PI * 2;
+    p.set(Math.cos(a) * r, gauss() * 0.25, Math.sin(a) * r);
+    c.set('#e0458a');
+    return 1 + Math.random() * 1.6;
+  });
+  galaxia.add(anillo);
+
+  // Corazoncitos flotando entre las estrellas
+  const lienzoCorazon = document.createElement('canvas');
+  lienzoCorazon.width = lienzoCorazon.height = 64;
+  const cc = lienzoCorazon.getContext('2d');
+  cc.shadowColor = '#ff3d8b';
+  cc.shadowBlur = 10;
+  cc.fillStyle = '#ffffff';
+  caminoCorazon(cc, 32, 12, 40);
+  cc.fill();
+  const texCorazon = new THREE.CanvasTexture(lienzoCorazon);
+
+  const lienzoEstrella = document.createElement('canvas');
+  lienzoEstrella.width = lienzoEstrella.height = 64;
+  const ce = lienzoEstrella.getContext('2d');
+  ce.shadowColor = '#fff';
+  ce.shadowBlur = 8;
+  ce.fillStyle = '#fff';
+  ce.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const r = k % 2 ? 11 : 26, a = -Math.PI / 2 + (k * Math.PI) / 5;
+    ce.lineTo(32 + Math.cos(a) * r, 34 + Math.sin(a) * r);
+  }
+  ce.closePath();
+  ce.fill();
+  const texEstrella = new THREE.CanvasTexture(lienzoEstrella);
+
+  const corazones = crearPuntos(esMovil ? 300 : 600, (i, p, c) => {
+    const r = RADIO_MIN + 4 + Math.random() * RADIO;
+    const a = Math.random() * Math.PI * 2;
+    p.set(Math.cos(a) * r, gauss() * 3, Math.sin(a) * r);
+    c.setHSL(0.92 + Math.random() * 0.06, 1, 0.65);
+    return 4 + Math.random() * 6;
+  }, texCorazon);
+  galaxia.add(corazones);
+
+  // ---------- Planeta corazón ----------
+  const texPlaneta = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 1024; cv.height = 512;
+    const g = cv.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#7a0a2e');
+    grad.addColorStop(0.5, '#d4134f');
+    grad.addColorStop(1, '#6a0827');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 1024, 512);
+    // remolinos
+    for (let i = 0; i < 70; i++) {
+      g.strokeStyle = `rgba(255, ${100 + Math.random() * 80}, ${140 + Math.random() * 60}, ${0.15 + Math.random() * 0.3})`;
+      g.lineWidth = 2 + Math.random() * 10;
+      const x = Math.random() * 1024, y = Math.random() * 512;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.bezierCurveTo(x + 120 * Math.random(), y - 80, x + 200 * Math.random(), y + 80, x + 260 * Math.random(), y + (Math.random() - 0.5) * 60);
+      g.stroke();
+    }
+    // corazones grabados
+    for (let i = 0; i < 26; i++) {
+      const s = 30 + Math.random() * 70;
+      caminoCorazon(g, Math.random() * 1024, Math.random() * 512 - s / 2, s);
+      if (Math.random() < 0.5) {
+        g.fillStyle = `rgba(255, 90, 140, ${0.25 + Math.random() * 0.3})`;
+        g.fill();
+      } else {
+        g.strokeStyle = `rgba(255, 190, 215, ${0.3 + Math.random() * 0.4})`;
+        g.lineWidth = 3;
+        g.stroke();
+      }
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  })();
+
+  const planeta = new THREE.Mesh(
+    new THREE.SphereGeometry(7, 96, 96),
+    new THREE.MeshStandardMaterial({
+      map: texPlaneta, roughness: 0.45, metalness: 0.25,
+      emissive: new THREE.Color('#5a0020'), emissiveIntensity: 0.6,
+    })
+  );
+  escena.add(planeta);
+
+  const texHalo = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, 'rgba(255, 80, 150, 0.9)');
+    grad.addColorStop(0.35, 'rgba(255, 40, 120, 0.35)');
+    grad.addColorStop(1, 'rgba(255, 40, 120, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(cv);
+  })();
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texHalo, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+  }));
+  halo.scale.set(30, 30, 1);
+  escena.add(halo);
+
+  // ---------- Galaxias lejanas en el fondo ----------
+  const galaxiasLejanas = [];
+  const paresColor = [
+    ['#ffe0f0', '#ff3d8b'], ['#e6dcff', '#7a2cff'], ['#d6f2ff', '#3c8bff'],
+    ['#fff0d6', '#ff8a5c'], ['#ffe0f0', '#b03cff'], ['#d6fff0', '#2cc6ff'],
+  ];
+  paresColor.forEach(([centro, borde], k) => {
+    const cCentro = new THREE.Color(centro), cBorde = new THREE.Color(borde);
+    const brazos = 2 + (k % 3);
+    const lejana = crearPuntos(esMovil ? 1500 : 3000, (i, p, c) => {
+      const r = Math.pow(Math.random(), 1.3);
+      const rama = ((i % brazos) / brazos) * Math.PI * 2;
+      const giro = r * 5.5;
+      p.set(
+        Math.cos(rama + giro) * r + gauss() * 0.06,
+        gauss() * 0.03 * (1 - r),
+        Math.sin(rama + giro) * r + gauss() * 0.06
+      );
+      c.copy(cCentro).lerp(cBorde, Math.min(1, r * 1.4));
+      return 5 + Math.random() * 5;
+    });
+    const nucleo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: texHalo, color: centro, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false,
+    }));
+    nucleo.scale.set(0.9, 0.9, 1);
+    lejana.add(nucleo);
+
+    // separadas 60°, empezando a 30° del texto del cielo (que está a 90° y 270°), para no taparlo
+    const a = Math.PI / 2 + Math.PI / 6 + (k / paresColor.length) * Math.PI * 2;
+    const d = 380 + Math.random() * 150;
+    lejana.position.set(Math.cos(a) * d, 10 + Math.random() * 110, Math.sin(a) * d);
+    lejana.scale.setScalar(75 + Math.random() * 55);
+    // inclinadas hacia el centro para que se vea la espiral y no de canto
+    lejana.lookAt(0, 0, 0);
+    lejana.rotateX(Math.PI / 2 + (Math.random() - 0.5) * 0.9);
+    lejana.userData.giro = (0.02 + Math.random() * 0.04) * (Math.random() < 0.5 ? 1 : -1);
+    escena.add(lejana);
+    galaxiasLejanas.push(lejana);
+  });
+
+  // ---------- Texto lejano hecho de estrellas ----------
+  const textosCielo = [];
+  const DIST_TEXTO = 350;
+  // un poquito arriba del horizonte de la cámara: queda entre "Diomara" y el borde de arriba
+  const yTexto = posFinal.y + Math.tan(THREE.MathUtils.degToRad(2.4)) * (DIST_TEXTO + posFinal.length());
+  if (CONFIG.textoCielo) {
+    await document.fonts.load('170px "Great Vibes"');
+    const AN = 1400, AL = 560, paso = esMovil ? 5 : 4;
+    const cv = document.createElement('canvas');
+    cv.width = AN; cv.height = AL;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '170px "Great Vibes", cursive';
+    const lineas = CONFIG.textoCielo.split('\n');
+    lineas.forEach((l, i) => g.fillText(l, AN / 2, AL / 2 + (i - (lineas.length - 1) / 2) * 210));
+    const datos = g.getImageData(0, 0, AN, AL).data;
+    const pts = [];
+    for (let y = 0; y < AL; y += paso) {
+      for (let x = 0; x < AN; x += paso) if (datos[(y * AN + x) * 4 + 3] > 128) pts.push([x, y]);
+    }
+    const cRosa = new THREE.Color('#ff8cc0'), cOro = new THREE.Color('#ffe08a');
+    // fijo en el cielo: aparece centrado al entrar y luego gira con el universo;
+    // la segunda copia queda del otro lado para cuando la vista da la vuelta
+    for (const lado of [-1, 1]) {
+      const texto = crearPuntos(pts.length, (i, p, c) => {
+        const [x, y] = pts[i];
+        p.set((x - AN / 2) / AN + (Math.random() - 0.5) * 0.003, -(y - AL / 2) / AN, (Math.random() - 0.5) * 0.01);
+        c.copy(cRosa).lerp(cOro, x / AN);
+        return 7 + Math.random() * 5;
+      });
+      texto.scale.setScalar(esMovil ? 220 : 260);
+      texto.position.set(0, yTexto, DIST_TEXTO * lado);
+      texto.lookAt(0, yTexto, 0);
+      escena.add(texto);
+      textosCielo.push(texto);
+    }
+  }
+
+  // ---------- Fuegos artificiales a lo lejos ----------
+  const MAX_FUEGO = esMovil ? 2500 : 5000;
+  const fPos = new Float32Array(MAX_FUEGO * 3);
+  const fVel = new Float32Array(MAX_FUEGO * 3);
+  const fCol = new Float32Array(MAX_FUEGO * 3);
+  const fTam = new Float32Array(MAX_FUEGO);
+  const fVida = new Float32Array(MAX_FUEGO);
+  const fCaida = new Float32Array(MAX_FUEGO);
+  let fSiguiente = 0;
+
+  const geoFuego = new THREE.BufferGeometry();
+  geoFuego.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+  geoFuego.setAttribute('aColor', new THREE.BufferAttribute(fCol, 3));
+  geoFuego.setAttribute('aSize', new THREE.BufferAttribute(fTam, 1));
+  geoFuego.setAttribute('aVida', new THREE.BufferAttribute(fVida, 1));
+  const fuegos = new THREE.Points(geoFuego, new THREE.ShaderMaterial({
+    uniforms: { uPR: uniformesComunes.uPR },
+    vertexShader: `
+      uniform float uPR;
+      attribute vec3 aColor; attribute float aSize; attribute float aVida;
+      varying vec3 vColor; varying float vVida;
+      void main() {
+        vColor = aColor; vVida = aVida;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPR * (220.0 / -mv.z) * (0.5 + 0.5 * aVida);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying vec3 vColor; varying float vVida;
+      void main() {
+        if (vVida <= 0.0) discard;
+        float a = pow(smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)), 1.4);
+        gl_FragColor = vec4(vColor, a * min(1.0, vVida * 1.5));
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  }));
+  fuegos.frustumCulled = false;
+  escena.add(fuegos);
+
+  function particulaFuego(pos, vx, vy, vz, color, tam, caida) {
+    const i = fSiguiente;
+    fSiguiente = (fSiguiente + 1) % MAX_FUEGO;
+    pos.toArray(fPos, i * 3);
+    fVel[i * 3] = vx; fVel[i * 3 + 1] = vy; fVel[i * 3 + 2] = vz;
+    color.toArray(fCol, i * 3);
+    fTam[i] = tam;
+    fVida[i] = 1;
+    fCaida[i] = caida;
+  }
+
+  const cohetes = [];
+  let esperaCohete = 1.5;
+  const colorFuego = new THREE.Color(), colorFuego2 = new THREE.Color(), colorEstela = new THREE.Color('#ffe9c4');
+  const dirFuego = new THREE.Vector3();
+  const colorAlAzar = () => COLORES_FIESTA[Math.floor(Math.random() * COLORES_FIESTA.length)];
+
+  function lanzarCohete() {
+    // hacia donde mira la cámara, para que siempre se vean
+    const a = Math.atan2(-camara.position.x, -camara.position.z) + (Math.random() - 0.5) * 1.6;
+    const d = 300 + Math.random() * 120;
+    cohetes.push({ pos: new THREE.Vector3(Math.sin(a) * d, -20, Math.cos(a) * d), vy: 90 + Math.random() * 40, color: colorAlAzar() });
+  }
+
+  function explotarCohete(c) {
+    colorFuego.set(c.color);
+    colorFuego2.set(colorAlAzar());
+    const fuerza = 30 + Math.random() * 20;
+    for (let k = 0; k < (esMovil ? 110 : 180); k++) {
+      dirFuego.randomDirection().multiplyScalar(fuerza * (0.85 + Math.random() * 0.15));
+      particulaFuego(c.pos, dirFuego.x, dirFuego.y, dirFuego.z, Math.random() < 0.7 ? colorFuego : colorFuego2, 7 + Math.random() * 5, 0.45 + Math.random() * 0.15);
+    }
+  }
+
+  function actualizarFuegos(dt) {
+    esperaCohete -= dt;
+    if (esperaCohete <= 0) {
+      lanzarCohete();
+      if (Math.random() < 0.35) lanzarCohete();
+      esperaCohete = 1 + Math.random() * 2.2;
+    }
+    for (let k = cohetes.length - 1; k >= 0; k--) {
+      const c = cohetes[k];
+      c.vy -= 35 * dt;
+      c.pos.y += c.vy * dt;
+      particulaFuego(c.pos, gauss() * 0.6, -4, gauss() * 0.6, colorEstela, 5, 1.8);
+      if (c.vy < 15) { explotarCohete(c); cohetes.splice(k, 1); }
+    }
+    const freno = Math.max(0, 1 - 1.3 * dt);
+    for (let i = 0; i < MAX_FUEGO; i++) {
+      if (fVida[i] <= 0) continue;
+      fVida[i] = Math.max(0, fVida[i] - dt * fCaida[i]);
+      const j = i * 3;
+      fVel[j] *= freno; fVel[j + 1] = fVel[j + 1] * freno - 9 * dt; fVel[j + 2] *= freno;
+      fPos[j] += fVel[j] * dt; fPos[j + 1] += fVel[j + 1] * dt; fPos[j + 2] += fVel[j + 2] * dt;
+    }
+    for (const nombre of ['position', 'aColor', 'aSize', 'aVida']) geoFuego.attributes[nombre].needsUpdate = true;
+  }
+
+  // ---------- Título 3D ----------
+  let titulo3D = null;
+  if (fuente) {
+    const texto = [...CONFIG.titulo3D].filter((ch) => ch === ' ' || fuente.data.glyphs[ch]).join('').trim();
+    if (texto) {
+      const geo = new TextGeometry(texto, {
+        font: fuente, size: 3, height: 0.9, curveSegments: 10,
+        bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.12, bevelSegments: 5,
+      });
+      geo.center();
+      geo.computeBoundingBox();
+      const ancho = geo.boundingBox.max.x - geo.boundingBox.min.x;
+      // cara rosa casi blanco, lados y bisel en rosa más fuerte
+      titulo3D = new THREE.Mesh(geo, [
+        new THREE.MeshStandardMaterial({
+          color: '#ffe4ef', metalness: 0.1, roughness: 0.35,
+          emissive: new THREE.Color('#ff9cc6'), emissiveIntensity: 0.45,
+        }),
+        new THREE.MeshStandardMaterial({
+          color: '#ff4f98', metalness: 0.3, roughness: 0.3,
+          emissive: new THREE.Color('#c2185b'), emissiveIntensity: 0.5,
+        }),
+      ]);
+      const escala = Math.min(1, 22 / ancho);
+      titulo3D.scale.setScalar(escala);
+      escena.add(titulo3D);
+    }
+  }
+
+  // ---------- Frases flotantes ----------
+  const coloresFrase = ['#ffd6ea', '#ff9cc6', '#ffe08a', '#b9a3ff', '#9fe3ff'];
+  function spriteTexto(texto, color) {
+    const cv = document.createElement('canvas');
+    const g = cv.getContext('2d');
+    const fuenteCss = `600 96px "Cormorant Garamond", serif`;
+    const h = 150;
+    g.font = fuenteCss;
+    const w = Math.ceil(g.measureText(texto).width) + 80;
+    cv.width = w; cv.height = h;
+    g.font = fuenteCss;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    // contorno oscuro para que se lea encima de las partículas
+    g.lineJoin = 'round';
+    g.lineWidth = 10;
+    g.strokeStyle = 'rgba(20, 2, 14, 0.85)';
+    g.strokeText(texto, w / 2, h / 2);
+    g.shadowColor = color;
+    g.shadowBlur = 24;
+    g.fillStyle = color;
+    g.fillText(texto, w / 2, h / 2);
+    g.shadowBlur = 0;
+    g.fillText(texto, w / 2, h / 2);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+    sp.renderOrder = 2;
+    const alto = 2.8;
+    sp.scale.set((w / h) * alto, alto, 1);
+    return sp;
+  }
+
+  const frases = [];
+  const totalFrases = Math.max(CONFIG.frases.length, esMovil ? 16 : 24);
+  for (let i = 0; i < totalFrases; i++) {
+    const texto = CONFIG.frases[i % CONFIG.frases.length];
+    const sp = spriteTexto(texto, coloresFrase[i % coloresFrase.length]);
+    const r = 18 + Math.random() * 44;
+    const a = (i / totalFrases) * Math.PI * 2 + Math.random() * 0.4;
+    sp.position.set(Math.cos(a) * r, gauss() * 2.5 + 1.5, Math.sin(a) * r);
+    sp.userData.baseY = sp.position.y;
+    sp.userData.fase = Math.random() * Math.PI * 2;
+    galaxia.add(sp);
+    frases.push(sp);
+  }
+
+  // ---------- Globos ----------
+  function texturaGlobo(color) {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 220;
+    const g = cv.getContext('2d');
+    g.strokeStyle = 'rgba(255, 255, 255, .55)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(64, 136);
+    g.bezierCurveTo(50, 165, 78, 185, 62, 220);
+    g.stroke();
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(64, 128); g.lineTo(56, 140); g.lineTo(72, 140);
+    g.fill();
+    const grad = g.createRadialGradient(46, 46, 4, 64, 68, 66);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.25, color);
+    grad.addColorStop(1, new THREE.Color(color).multiplyScalar(0.55).getStyle());
+    g.fillStyle = grad;
+    g.beginPath();
+    g.ellipse(64, 70, 50, 62, 0, 0, Math.PI * 2);
+    g.fill();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  const globos = [];
+  const coloresGlobo = COLORES_FIESTA.filter((c) => c !== '#ffffff');
+  for (let i = 0; i < (esMovil ? 10 : 16); i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: texturaGlobo(coloresGlobo[i % coloresGlobo.length]), transparent: true, depthWrite: false, fog: false,
+    }));
+    sp.renderOrder = 2;
+    sp.scale.set(2.4, 4.1, 1);
+    const r = 16 + Math.random() * 36;
+    const a = Math.random() * Math.PI * 2;
+    sp.position.set(Math.cos(a) * r, -18 + Math.random() * 44, Math.sin(a) * r);
+    sp.userData.velocidad = 0.8 + Math.random() * 1.2;
+    globos.push(sp);
+    galaxia.add(sp);
+  }
+
+  // ---------- Fotos en órbita ----------
+  function texturaTarjeta(img) {
+    const cv = document.createElement('canvas');
+    cv.width = 320; cv.height = 400;
+    const g = cv.getContext('2d');
+    g.shadowColor = 'rgba(255, 61, 139, .9)';
+    g.shadowBlur = 18;
+    g.fillStyle = '#fff4f8';
+    rectRedondo(g, 14, 14, 292, 372, 26);
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 5;
+    g.strokeStyle = '#ff8cc0';
+    g.stroke();
+
+    const x = 32, y = 32, w = 256, h = 336;
+    g.save();
+    rectRedondo(g, x, y, w, h, 16);
+    g.clip();
+    if (img) {
+      const escala = Math.max(w / img.width, h / img.height);
+      const iw = img.width * escala, ih = img.height * escala;
+      g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+    } else {
+      const grad = g.createLinearGradient(0, y, 0, y + h);
+      grad.addColorStop(0, '#ffd6ea');
+      grad.addColorStop(1, '#ff9cc6');
+      g.fillStyle = grad;
+      g.fillRect(x, y, w, h);
+      g.fillStyle = '#fff';
+      caminoCorazon(g, 160, 120, 90);
+      g.fill();
+      g.fillStyle = '#c2185b';
+      g.font = '600 22px Poppins, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('TU FOTO AQUÍ', 160, 290);
+    }
+    g.restore();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Tarjeta con frase, del mismo tamaño que las fotos
+  function lienzoFrase(texto, escala) {
+    const cv = document.createElement('canvas');
+    cv.width = 320 * escala; cv.height = 400 * escala;
+    const g = cv.getContext('2d');
+    g.scale(escala, escala);
+    g.shadowColor = 'rgba(255, 61, 139, .9)';
+    g.shadowBlur = 18;
+    const fondo = g.createLinearGradient(0, 0, 320, 400);
+    fondo.addColorStop(0, '#3a0a3f');
+    fondo.addColorStop(1, '#8a1a5c');
+    g.fillStyle = fondo;
+    rectRedondo(g, 14, 14, 292, 372, 26);
+    g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = 5;
+    g.strokeStyle = '#ffd54a';
+    g.stroke();
+
+    g.fillStyle = '#ffd54a';
+    g.font = '28px serif';
+    g.textAlign = 'center';
+    g.fillText('✨', 160, 70);
+
+    g.fillStyle = '#fff4f8';
+    g.font = 'italic 600 34px "Cormorant Garamond", serif';
+    g.textBaseline = 'middle';
+    const lineas = [];
+    let linea = '';
+    for (const palabra of texto.split(' ')) {
+      const prueba = linea ? `${linea} ${palabra}` : palabra;
+      if (g.measureText(prueba).width > 240 && linea) { lineas.push(linea); linea = palabra; }
+      else linea = prueba;
+    }
+    lineas.push(linea);
+    const altoLinea = 40;
+    const y0 = 210 - ((lineas.length - 1) * altoLinea) / 2;
+    lineas.forEach((l, i) => g.fillText(l, 160, y0 + i * altoLinea));
+
+    g.fillStyle = '#ffd54a';
+    g.font = '22px serif';
+    g.fillText('🎂', 160, 350);
+    return cv;
+  }
+
+  const ruedaFotos = new THREE.Group();
+  escena.add(ruedaFotos);
+  const tarjetas = [];
+  const contenido = [];
+  const minimoFotos = CONFIG.fraseTarjeta ? 7 : 8;
+  for (let i = 0; i < Math.max(fotos.length, minimoFotos); i++) {
+    const img = fotos.length ? fotos[i % fotos.length] : null;
+    contenido.push({ tex: texturaTarjeta(img), src: img?.src });
+  }
+  if (CONFIG.fraseTarjeta) {
+    const tex = new THREE.CanvasTexture(lienzoFrase(CONFIG.fraseTarjeta, 1));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    contenido.push({ tex, src: lienzoFrase(CONFIG.fraseTarjeta, 2).toDataURL() });
+  }
+  contenido.forEach(({ tex, src }, i) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+    sp.scale.set(3.4, 4.25, 1);
+    const a = (i / contenido.length) * Math.PI * 2;
+    sp.position.set(Math.cos(a) * 13, Math.sin(a * 2) * 0.8, Math.sin(a) * 13);
+    sp.userData.src = src;
+    ruedaFotos.add(sp);
+    tarjetas.push(sp);
+  });
+  ruedaFotos.rotation.x = 0.12;
+
+  // Tocar una foto para verla en grande
+  const visor = $('visor');
+  const raycaster = new THREE.Raycaster();
+  const puntero = new THREE.Vector2();
+  let inicioToque = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { inicioToque = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!inicioToque || Math.hypot(e.clientX - inicioToque[0], e.clientY - inicioToque[1]) > 6) return;
+    puntero.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    raycaster.setFromCamera(puntero, camara);
+    const hit = raycaster.intersectObjects(tarjetas)[0];
+    if (hit?.object.userData.src) {
+      visor.querySelector('img').src = hit.object.userData.src;
+      visor.classList.add('abierto');
+    } else {
+      explotar(raycaster.ray.at(camara.position.distanceTo(controles.target) * 0.6, new THREE.Vector3()));
+    }
+  });
+  visor.addEventListener('click', () => visor.classList.remove('abierto'));
+
+  // ---------- Explosión de corazones y chispas al tocar ----------
+  const MAX_CHISPAS = 900;
+  const chPos = new Float32Array(MAX_CHISPAS * 3);
+  const chVel = new Float32Array(MAX_CHISPAS * 3);
+  const chCol = new Float32Array(MAX_CHISPAS * 3);
+  const chTam = new Float32Array(MAX_CHISPAS);
+  const chVida = new Float32Array(MAX_CHISPAS);
+  const chTipo = new Float32Array(MAX_CHISPAS);
+  let chSiguiente = 0;
+
+  const geoChispas = new THREE.BufferGeometry();
+  geoChispas.setAttribute('position', new THREE.BufferAttribute(chPos, 3));
+  geoChispas.setAttribute('aColor', new THREE.BufferAttribute(chCol, 3));
+  geoChispas.setAttribute('aSize', new THREE.BufferAttribute(chTam, 1));
+  geoChispas.setAttribute('aVida', new THREE.BufferAttribute(chVida, 1));
+  geoChispas.setAttribute('aTipo', new THREE.BufferAttribute(chTipo, 1));
+
+  const chispas = new THREE.Points(geoChispas, new THREE.ShaderMaterial({
+    uniforms: { uPR: uniformesComunes.uPR, uTex: { value: texEstrella } },
+    vertexShader: `
+      uniform float uPR;
+      attribute vec3 aColor; attribute float aSize; attribute float aVida; attribute float aTipo;
+      varying vec3 vColor; varying float vVida; varying float vTipo;
+      void main() {
+        vColor = aColor; vVida = aVida; vTipo = aTipo;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPR * (220.0 / -mv.z) * (0.4 + 0.6 * aVida);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform sampler2D uTex;
+      varying vec3 vColor; varying float vVida; varying float vTipo;
+      void main() {
+        if (vVida <= 0.0) discard;
+        vec3 col = vColor;
+        float a;
+        if (vTipo > 0.5) {
+          vec4 t = texture2D(uTex, vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y));
+          col *= t.rgb; a = t.a;
+        } else {
+          a = pow(smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)), 1.5);
+        }
+        gl_FragColor = vec4(col, a * vVida);
+      }`,
+    transparent: true,
+    depthWrite: false,
+  }));
+  chispas.frustumCulled = false;
+  chispas.renderOrder = 3;
+  escena.add(chispas);
+
+  const colorChispa = new THREE.Color();
+  const dirChispa = new THREE.Vector3();
+  function explotar(punto) {
+    for (let k = 0; k < 80; k++) {
+      const i = chSiguiente;
+      chSiguiente = (chSiguiente + 1) % MAX_CHISPAS;
+      const esEstrella = Math.random() < 0.4;
+      punto.toArray(chPos, i * 3);
+      dirChispa.randomDirection().multiplyScalar(4 + Math.random() * 11).toArray(chVel, i * 3);
+      colorChispa.set(COLORES_FIESTA[Math.floor(Math.random() * COLORES_FIESTA.length)]);
+      colorChispa.toArray(chCol, i * 3);
+      chTam[i] = esEstrella ? 9 + Math.random() * 8 : 4 + Math.random() * 4;
+      chTipo[i] = esEstrella ? 1 : 0;
+      chVida[i] = 1;
+    }
+    for (const nombre of ['aColor', 'aSize', 'aTipo']) geoChispas.attributes[nombre].needsUpdate = true;
+  }
+
+  function actualizarChispas(dt) {
+    const freno = Math.max(0, 1 - 2.2 * dt);
+    for (let i = 0; i < MAX_CHISPAS; i++) {
+      if (chVida[i] <= 0) continue;
+      chVida[i] = Math.max(0, chVida[i] - dt * 0.75);
+      const j = i * 3;
+      chVel[j] *= freno; chVel[j + 1] = chVel[j + 1] * freno - 2 * dt; chVel[j + 2] *= freno;
+      chPos[j] += chVel[j] * dt; chPos[j + 1] += chVel[j + 1] * dt; chPos[j + 2] += chVel[j + 2] * dt;
+    }
+    geoChispas.attributes.position.needsUpdate = true;
+    geoChispas.attributes.aVida.needsUpdate = true;
+  }
+
+  // ---------- Animación ----------
+  const reloj = new THREE.Clock();
+  const DURACION_INTRO = 4.5;
+  const suavizar = (t) => 1 - Math.pow(1 - t, 3);
+
+  function animar() {
+    const dt = Math.min(reloj.getDelta(), 0.05);
+    const t = reloj.elapsedTime;
+    uniformesComunes.uTime.value = t;
+
+    galaxia.rotation.y += dt * 0.04;
+    estrellas.rotation.y += dt * 0.004;
+    planeta.rotation.y += dt * 0.18;
+    ruedaFotos.rotation.y -= dt * 0.22;
+    halo.material.opacity = 0.75 + Math.sin(t * 1.5) * 0.2;
+
+    actualizarChispas(dt);
+    actualizarFugaz(dt);
+    for (const gl of galaxiasLejanas) gl.rotateY(gl.userData.giro * dt);
+    for (const tx of textosCielo) tx.position.y = yTexto + Math.sin(t * 0.5) * 3;
+    actualizarFuegos(dt);
+    for (const gl of globos) {
+      gl.position.y += gl.userData.velocidad * dt;
+      if (gl.position.y > 28) gl.position.y = -20;
+    }
+    for (const f of frases) f.position.y = f.userData.baseY + Math.sin(t * 0.8 + f.userData.fase) * 0.6;
+
+    if (titulo3D) {
+      titulo3D.quaternion.copy(camara.quaternion);
+      titulo3D.position.y = 11.5 + Math.sin(t * 1.2) * 0.4;
+    }
+
+    if (t < DURACION_INTRO) {
+      camara.position.lerpVectors(posInicio, posFinal, suavizar(t / DURACION_INTRO));
+      camara.lookAt(0, 0, 0);
+    } else {
+      if (!controles.enabled) controles.enabled = true;
+      controles.update();
+    }
+
+    renderer.render(escena, camara);
+    requestAnimationFrame(animar);
+  }
+  animar();
+
+  addEventListener('resize', () => {
+    camara.aspect = innerWidth / innerHeight;
+    camara.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+}
+
+addEventListener('resize', () => { if (portadaActiva) ajustarLienzo(); });
+</script>
+</body>
+</html>
